@@ -5,15 +5,16 @@ var $=function(s){return document.querySelector(s)};
 var money=function(n){return 'Rs '+n.toLocaleString('en-US')};
 
 var PRODUCTS=[
- {id:'elf',cat:'Rings',name:'Elven Leaf Ring',price:3490,model:'elf',tilt:.5,desc:'Detailed leaf band with a clear stone. Stainless steel, water safe.'},
- {id:'halo',cat:'Rings',name:'Halo Stone Ring',price:2990,model:'halo',tilt:.5,desc:'A bright centre stone circled by smaller stones. Does not tarnish.'},
- {id:'solitaire',cat:'Rings',name:'Classic Solitaire Ring',price:2490,model:'solitaire',tilt:.5,desc:'Simple solitaire for everyday wear. Light and comfortable.'},
- {id:'hoops',cat:'Earrings',name:'Steel Hoop Earrings',price:1490,model:'hoops',tilt:.15,desc:'Smooth hoops with a rose-tone bead. Hypoallergenic posts.'},
- {id:'pendant',cat:'Pendants',name:'Teardrop Pendant',price:2290,model:'pendant',tilt:0,desc:'Teardrop stone on a fine steel chain. Adjustable length.'},
- {id:'bangle',cat:'Bangles',name:'Twin Line Bangle',price:1990,model:'bangle',tilt:1.05,desc:'Steel bangle with a slim rose-tone line. Waterproof and tarnish free.'},
+ {id:'elf',photo:'1602751584552-8ba73aad10e1',cat:'Rings',name:'Elven Leaf Ring',price:3490,model:'elf',tilt:.5,desc:'Detailed leaf band with a clear stone. Stainless steel, water safe.'},
+ {id:'halo',photo:'1605100804763-247f67b3557e',cat:'Rings',name:'Halo Stone Ring',price:2990,model:'halo',tilt:.5,desc:'A bright centre stone circled by smaller stones. Does not tarnish.'},
+ {id:'solitaire',photo:'1603561591411-07134e71a2a9',cat:'Rings',name:'Classic Solitaire Ring',price:2490,model:'solitaire',tilt:.5,desc:'Simple solitaire for everyday wear. Light and comfortable.'},
+ {id:'hoops',photo:'1617038220319-276d3cfab638',cat:'Earrings',name:'Steel Hoop Earrings',price:1490,model:'hoops',tilt:.15,desc:'Smooth hoops with a rose-tone bead. Hypoallergenic posts.'},
+ {id:'pendant',photo:'1588444837495-c6cfeb53f32d',cat:'Pendants',name:'Teardrop Pendant',price:2290,model:'pendant',tilt:0,desc:'Teardrop stone on a fine steel chain. Adjustable length.'},
+ {id:'bangle',photo:'1611591437281-460bfbe1220a',cat:'Bangles',name:'Twin Line Bangle',price:1990,model:'bangle',tilt:1.05,desc:'Steel bangle with a slim rose-tone line. Waterproof and tarnish free.'},
  {id:'claw',cat:'Hair claws',name:'Steel Hair Claw',price:1290,model:'claw',tilt:1.0,desc:'Strong-grip hair claw in brushed steel. Holds thick hair all day.'},
  {id:'claw2',cat:'Hair claws',name:'Rose Tone Hair Claw',price:1390,model:'claw',rose:true,tilt:1.0,desc:'The same strong grip with a warm rose finish.'}
 ];
+function ph(p,w){return p.photo?'https://images.unsplash.com/photo-'+p.photo+'?auto=format&fit=crop&w='+w+'&q=80':''}
 var CATS=['All','Rings','Earrings','Pendants','Bangles','Hair claws'];
 var state={cat:'All',cart:{}};
 try{state.cart=JSON.parse(localStorage.getItem('mavera-cart')||'{}')||{}}catch(e){}
@@ -108,18 +109,21 @@ function makeFrames(p){
 /* ---------- Hero scroll scene ---------- */
 function initHero(){
   ['elf','halo','solitaire'].forEach(function(k){var g=new T.Group();g.add(instance(prod(k)));scene.add(g);hero.push(g)});
-  var t0=performance.now(),tgt=0,cur=0,mx=0,my=0,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var t0=performance.now(),last=t0,spin=0,tgt=0,cur=0,mx=0,my=0,ld=0,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   addEventListener('mousemove',function(e){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
   (function frame(now){
     requestAnimationFrame(frame);
     if(document.body.dataset.view!=='home'){return}
     var max=document.documentElement.scrollHeight-innerHeight;tgt=(max>0?scrollY/max:0)*(hero.length-1);cur+=(tgt-cur)*.07;
-    var t=(now-t0)/1000,small=innerWidth<700;
+    var t=(now-t0)/1000,dt=Math.min(.1,(now-last)/1000),small=innerWidth<700;
+    last=now;
+    ld+=((document.body.classList.contains('loading')?1:0)-ld)*.06;
+    spin+=dt*(reduce?0:.35+ld*4);
     hero.forEach(function(g,i){
       var d=cur-i,vis=Math.max(0,1-Math.abs(d)*1.15);g.visible=vis>.01;
-      g.scale.setScalar((.25+vis*.75)*(small?.62:1)*1.1);
-      g.position.set((small?0:(i%2?-2.3:2.3))-d*2.5,(small?1.4:0)+Math.sin(t+i)*.12,0);
-      g.rotation.y=d*1.6+(reduce?0:t*.35)+mx*.8;g.rotation.x=.45+my*.4;
+      g.scale.setScalar((.25+vis*.75)*(small?.62:1)*1.1*(1+.1*ld));
+      g.position.set(((small?0:(i%2?-2.3:2.3))-d*2.5)*(1-ld),(small?1.4:0)*(1-ld)+.9*ld+Math.sin(t+i)*.12,0);
+      g.rotation.y=d*1.6+spin+mx*.8;g.rotation.x=.45+my*.4;
     });
     R.render(scene,camera);
   })(performance.now());
@@ -132,15 +136,16 @@ function renderFilters(){
 function renderGrid(){
   var list=PRODUCTS.filter(function(p){return state.cat==='All'||p.cat===state.cat});
   $('#grid').innerHTML=list.map(function(p){
-    var img=thumbs[p.id]?'<img src="'+thumbs[p.id]+'" alt="'+p.name+'" loading="lazy">':'';
+    var img=p.photo?'<img class="photo" src="'+ph(p,600)+'" alt="'+p.name+'" loading="lazy">':(thumbs[p.id]?'<img src="'+thumbs[p.id]+'" alt="'+p.name+'" loading="lazy">':'');
     return '<article class="prod"><button class="pic" data-open="'+p.id+'" aria-label="View '+p.name+'">'+img+'</button><div class="info"><span class="cat">'+p.cat+'</span><h3>'+p.name+'</h3><div class="row"><span class="price">'+money(p.price)+'</span><button class="add" data-add="'+p.id+'">Add to cart</button></div></div></article>';
   }).join('');
 }
 function openModal(id){
   var p=prod(id),f=makeFrames(p),m=$('#modal'),idx=0;
-  m.innerHTML='<div class="sheet"><div class="turn">'+(f.length?'<img alt="'+p.name+' 3D view" src="'+f[0]+'"><small>Drag to turn</small>':'')+'</div><div class="detail"><button class="close" data-close>Close</button><span class="cat">'+p.cat+'</span><h2>'+p.name+'</h2><p>'+p.desc+'</p><p>Material: stainless steel. Waterproof and tarnish free.</p><span class="price" style="font-size:24px">'+money(p.price)+'</span><button class="add" data-add="'+p.id+'" style="padding:14px;font-size:15px">Add to cart</button></div></div>';
+  m.innerHTML='<div class="sheet"><div class="turn">'+(p.photo?'<img class="photo" alt="'+p.name+'" src="'+ph(p,900)+'">':'')+(f.length?'<img class="d3" alt="'+p.name+' 3D view" src="'+f[0]+'"'+(p.photo?' hidden':'')+'><small'+(p.photo?' hidden':'')+'>Drag to turn</small>':'')+(p.photo&&f.length?'<button class="view-tog" data-tog>View in 3D</button>':'')+'</div><div class="detail"><button class="close" data-close>Close</button><span class="cat">'+p.cat+'</span><h2>'+p.name+'</h2><p>'+p.desc+'</p><p>Material: stainless steel. Waterproof and tarnish free.</p><span class="price" style="font-size:24px">'+money(p.price)+'</span><button class="add" data-add="'+p.id+'" style="padding:14px;font-size:15px">Add to cart</button></div></div>';
   m.classList.add('open');
-  var turn=m.querySelector('.turn'),img=turn.querySelector('img');if(!img)return;
+  var turn=m.querySelector('.turn'),img=turn.querySelector('img.d3');if(!img)return;
+  var tog=turn.querySelector('[data-tog]');if(tog)tog.onpointerdown=function(e){e.stopPropagation()};if(tog)tog.onclick=function(e){e.stopPropagation();var on=img.hidden;img.hidden=!on;turn.querySelector('small').hidden=!on;turn.querySelector('.photo').hidden=on;tog.textContent=on?'View photo':'View in 3D'};
   var down=false,x0=0,i0=0;
   turn.onpointerdown=function(e){down=true;x0=e.clientX;i0=idx;turn.setPointerCapture(e.pointerId)};
   turn.onpointerup=function(){down=false};
@@ -156,7 +161,7 @@ function renderCart(){
   if(!ids.length){b.innerHTML='<div class="empty">Your cart is empty.<br><br><a class="pill solid" href="#shop">Browse the shop</a></div>';return}
   var sub=0;
   var lines=ids.map(function(id){var p=prod(id),q=state.cart[id];sub+=p.price*q;
-    return '<div class="line"><img src="'+(thumbs[id]||'')+'" alt=""><div><h3>'+p.name+'</h3><span class="cat">'+money(p.price)+'</span><div class="qty"><button data-q="'+id+':-1" aria-label="Less">−</button><span>'+q+'</span><button data-q="'+id+':1" aria-label="More">+</button><button class="rm" data-q="'+id+':x">Remove</button></div></div><span class="price">'+money(p.price*q)+'</span></div>'}).join('');
+    return '<div class="line"><img src="'+(p.photo?ph(p,200):(thumbs[id]||''))+'" alt=""><div><h3>'+p.name+'</h3><span class="cat">'+money(p.price)+'</span><div class="qty"><button data-q="'+id+':-1" aria-label="Less">−</button><span>'+q+'</span><button data-q="'+id+':1" aria-label="More">+</button><button class="rm" data-q="'+id+':x">Remove</button></div></div><span class="price">'+money(p.price*q)+'</span></div>'}).join('');
   b.innerHTML='<div class="cartwrap"><div>'+lines+'</div><div class="sum"><div class="t"><span>Subtotal</span><span>'+money(sub)+'</span></div><div class="t"><span>Delivery</span><span>Confirmed on WhatsApp</span></div><div class="t tot"><span>Total</span><span>'+money(sub)+'</span></div><input id="cn" placeholder="Full name" autocomplete="name"><input id="cp" placeholder="Phone number" autocomplete="tel" inputmode="tel"><textarea id="ca" rows="3" placeholder="Delivery address" autocomplete="street-address"></textarea><button class="add" id="order" style="padding:14px;font-size:15px">Place order on WhatsApp</button></div></div>';
 }
 function order(){
@@ -197,11 +202,15 @@ function start(){
   var go=function(){if(gl){mats();}};
   go();
   var names=['elf','halo','solitaire'];
-  Promise.all(gl?names.map(loadGLB):[]).then(function(r){
+  var minT=new Promise(function(res){setTimeout(res,3600)});
+  var pc=$('.pl-count b'),pc0=performance.now();
+  (function count(now){var p=Math.min(1,(now-pc0)/3600);pc.textContent=String(Math.round(p*100)).padStart(2,'0');if(p<1)requestAnimationFrame(count)})(pc0);
+  var models=Promise.all(gl?names.map(loadGLB):[]).then(function(r){
     r.forEach(function(m,i){if(m)glbCache[names[i]]=m});
     if(gl){makeThumbs();resize();initHero()}
     upd();route();
   });
+  Promise.all([models,minT]).then(function(){document.body.classList.remove('loading')});
 }
 start();
 })();

@@ -109,19 +109,21 @@ function makeFrames(p){
 /* ---------- Hero scroll scene ---------- */
 function initHero(){
   ['elf','halo','solitaire'].forEach(function(k){var g=new T.Group();g.add(instance(prod(k)));scene.add(g);hero.push(g)});
-  var t0=performance.now(),tgt=0,cur=0,mx=0,my=0,ld=0,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var t0=performance.now(),last=t0,spin=0,tgt=0,cur=0,mx=0,my=0,ld=0,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   addEventListener('mousemove',function(e){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
   (function frame(now){
     requestAnimationFrame(frame);
     if(document.body.dataset.view!=='home'){return}
     var max=document.documentElement.scrollHeight-innerHeight;tgt=(max>0?scrollY/max:0)*(hero.length-1);cur+=(tgt-cur)*.07;
-    var t=(now-t0)/1000,small=innerWidth<700;
+    var t=(now-t0)/1000,dt=Math.min(.1,(now-last)/1000),small=innerWidth<700;
+    last=now;
     ld+=((document.body.classList.contains('loading')?1:0)-ld)*.06;
+    spin+=dt*(reduce?0:.35+ld*4);
     hero.forEach(function(g,i){
       var d=cur-i,vis=Math.max(0,1-Math.abs(d)*1.15);g.visible=vis>.01;
       g.scale.setScalar((.25+vis*.75)*(small?.62:1)*1.1*(1+.1*ld));
       g.position.set(((small?0:(i%2?-2.3:2.3))-d*2.5)*(1-ld),(small?1.4:0)*(1-ld)+.9*ld+Math.sin(t+i)*.12,0);
-      g.rotation.y=d*1.6+(reduce?0:t*.35)+mx*.8;g.rotation.x=.45+my*.4;
+      g.rotation.y=d*1.6+spin+mx*.8;g.rotation.x=.45+my*.4;
     });
     R.render(scene,camera);
   })(performance.now());
@@ -201,6 +203,8 @@ function start(){
   go();
   var names=['elf','halo','solitaire'];
   var minT=new Promise(function(res){setTimeout(res,1800)});
+  var pc=$('.pl-count b'),pc0=performance.now();
+  (function count(now){var p=Math.min(1,(now-pc0)/1800);pc.textContent=String(Math.round(p*100)).padStart(2,'0');if(p<1)requestAnimationFrame(count)})(pc0);
   var models=Promise.all(gl?names.map(loadGLB):[]).then(function(r){
     r.forEach(function(m,i){if(m)glbCache[names[i]]=m});
     if(gl){makeThumbs();resize();initHero()}

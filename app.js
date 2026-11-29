@@ -202,9 +202,9 @@ function start(){
   var go=function(){if(gl){mats();}};
   go();
   var names=['elf','halo','solitaire'];
-  var minT=new Promise(function(res){setTimeout(res,1800)});
+  var minT=new Promise(function(res){setTimeout(res,3600)});
   var pc=$('.pl-count b'),pc0=performance.now();
-  (function count(now){var p=Math.min(1,(now-pc0)/1800);pc.textContent=String(Math.round(p*100)).padStart(2,'0');if(p<1)requestAnimationFrame(count)})(pc0);
+  (function count(now){var p=Math.min(1,(now-pc0)/3600);pc.textContent=String(Math.round(p*100)).padStart(2,'0');if(p<1)requestAnimationFrame(count)})(pc0);
   var models=Promise.all(gl?names.map(loadGLB):[]).then(function(r){
     r.forEach(function(m,i){if(m)glbCache[names[i]]=m});
     if(gl){makeThumbs();resize();initHero()}
